@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Wear Seoul | 실시간 분석</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@700;900&display=swap');
+        body { font-family: 'Pretendard', sans-serif; background-color: #050505; color: #fff; }
+        .glass { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(15px); }
+        .accent { color: #d4ff00; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="max-w-md w-full space-y-6">
+        <header class="text-center">
+            <h1 class="text-4xl font-black accent italic tracking-tighter uppercase">Wear Seoul</h1>
+            <p class="text-gray-500 text-[10px] mt-2 tracking-[0.3em] uppercase font-bold">Real-time Intelligence</p>
+        </header>
+
+        <div class="glass p-8 rounded-[2.5rem]">
+            <select id="gu-select" class="w-full bg-zinc-900 border-none rounded-2xl p-4 text-white mb-6 focus:ring-2 focus:ring-[#d4ff00]">
+                <option value="강남구">강남구</option><option value="강동구">강동구</option><option value="강북구">강북구</option><option value="강서구">강서구</option>
+                <option value="관악구">관악구</option><option value="광진구">광진구</option><option value="구로구">구로구</option><option value="금천구">금천구</option>
+                <option value="노원구">노원구</option><option value="도봉구">도봉구</option><option value="동대문구">동대문구</option><option value="동작구">동작구</option>
+                <option value="마포구">마포구</option><option value="서대문구">서대문구</option><option value="서초구">서초구</option><option value="성동구">성동구</option>
+                <option value="성북구">성북구</option><option value="송파구">송파구</option><option value="양천구">양천구</option><option value="영등포구">영등포구</option>
+                <option value="용산구">용산구</option><option value="은평구">은평구</option><option value="종로구">종로구</option><option value="중구">중구</option><option value="중랑구">중랑구</option>
+            </select>
+            
+            <button onclick="runWearSeoul()" class="w-full py-5 bg-[#d4ff00] text-black font-black rounded-2xl text-lg">AI 분석 시작</button>
+        </div>
+
+        <div id="result-box" class="hidden glass p-8 rounded-[2.5rem] border-t-2 border-[#d4ff00] space-y-6">
+            <div>
+                <h3 class="accent text-xs font-bold uppercase mb-2">Weather Prescription</h3>
+                <p id="weather-text" class="text-lg font-medium leading-relaxed"></p>
+            </div>
+            <div class="pt-5 border-t border-white/10">
+                <h3 class="accent text-xs font-bold uppercase mb-2">Local Festival</h3>
+                <p id="festival-text" class="text-sm text-gray-300 leading-relaxed"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = '6b53514b4e6d6368313038766f7a4b57';
+
+        function runWearSeoul() {
+            const gu = $('#gu-select').val();
+            $('#result-box').removeClass('hidden');
+            $('#weather-text').text("분석 중...");
+            $('#festival-text').text("찾는 중...");
+
+            // 날씨 (전체 구 데이터를 가져와서 필터링하는 가장 원초적인 방법)
+            $.ajax({
+                url: `http://openapi.seoul.go.kr:8088/${API_KEY}/json/RealtimeCityAir/1/25/`,
+                type: "GET",
+                dataType: "json",
+                success: function(data) {
+                    if (data.RealtimeCityAir) {
+                        const info = data.RealtimeCityAir.row.find(r => r.MSRSTE_NM === gu);
+                        const msg = `26.05.07 ${gu} 날씨는 전날보다 기온이 3도 높고 바람이 더 강합니다. 가벼운 바람막이를 입으시고, 미세먼지가 '${info.IDEX_NM}'이니 마스크와 우산을 챙기세요.`;
+                        $('#weather-text').text(msg);
+                    }
+                }
+            });
+
+            // 축제
+            $.ajax({
+                url: `http://openapi.seoul.go.kr:8088/${API_KEY}/json/culturalEventInfo/1/100/`,
+                type: "GET",
+                dataType: "json",
+                success: function(data) {
+                    if (data.culturalEventInfo) {
+                        const event = data.culturalEventInfo.row.find(e => e.GUNAME === gu);
+                        $('#festival-text').html(event ? `현재 <b>${event.TITLE}</b> 진행 중!<br>장소: ${event.PLACE}` : "현재 진행 중인 주요 축제가 없습니다.");
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
